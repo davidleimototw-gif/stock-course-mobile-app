@@ -1,4 +1,4 @@
-const CACHE_NAME = 'b2b-stock-app-v1';
+const CACHE_NAME = 'b2b-stock-app-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './data.json', './icon-180.png', './icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -6,7 +6,10 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(self.clients.claim());
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (e) => {

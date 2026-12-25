@@ -54,6 +54,8 @@
     html, body {
       margin: 0;
       padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "PingFang TC", "Noto Sans TC", sans-serif;
@@ -1005,7 +1007,7 @@
             ]
           },
           canslim_checklist: [
-            { code: 'M', title: '大盤方向 (Market)', passed: true, value: state.macro ? state.macro.us_liquidity.verdict : '依總經頁', rule: '順應大盤與流動性方向' },
+            { code: 'M', title: '大盤方向 (Market)', passed: true, value: state.macro && state.macro.us_liquidity && state.macro.us_liquidity.verdict ? (state.macro.us_liquidity.verdict.band || String(state.macro.us_liquidity.verdict)) : '依總經頁', rule: '順應大盤與流動性方向' },
             { code: 'N', title: '創新高與型態突破 (New Highs)', passed: pctFromHigh >= -15, value: `距52W高 ${fmtNum(pctFromHigh, 1)}%`, rule: '距 52 週高點 15% 內突破箱頂' },
             { code: 'S', title: '籌碼供需與量能 (Supply/Demand)', passed: volRatio >= 1.0, value: `50日量比 ${volRatio}x`, rule: '突破日量能 >= +50% 均量，整理期量縮' },
             { code: 'L', title: '領頭羊相對強度 (Leader RS)', passed: rsRating >= 80, value: `RS ${rsRating}`, rule: 'IBD RS >= 80（首選 >= 90）' }
@@ -1493,10 +1495,12 @@
           if (copy.num === 17 && ovr.m17 != null) {
             baseScore += (ovr.m17 - (m.points || 0));
             copy.points = ovr.m17;
+            copy.value = `手動設定 ${ovr.m17} 分`;
           }
           if (copy.num === 18 && ovr.m18 != null) {
             baseScore += (ovr.m18 - (m.points || 0));
             copy.points = ovr.m18;
+            copy.value = `手動設定 ${ovr.m18} 分`;
           }
           return copy;
         });
@@ -1745,6 +1749,11 @@
         const mh = m.market_health_and_supercycle || {};
         const yc = br.yield_curve || {};
         const ycEntries = Object.entries(yc);
+        const usVerdictBand = typeof us.verdict === 'object' && us.verdict ? (us.verdict.band || '') : String(us.verdict || '');
+        const usVerdictAction = typeof us.verdict === 'object' && us.verdict ? (us.verdict.action || us.verdict.sp500_outlook || '') : '';
+        const cnVerdictText = typeof cn.verdict === 'object' && cn.verdict
+          ? [cn.verdict.band, cn.verdict.hsi_outlook].filter(Boolean).join(' ｜ ')
+          : String(cn.verdict || '');
 
         container.innerHTML = `
           <div class="card">
@@ -1752,13 +1761,14 @@
               <span>💧 單元 1：美國 7 大流動性計分卡</span>
               <button type="button" class="btn-pill primary" id="btnLiveFed">🔄 即時同步 NY Fed</button>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
               <div>
                 <div style="font-size:20px;font-weight:800;" class="num">${esc(us.score)} / ${esc(us.max_score)} 分</div>
                 <div class="sub-label">Fed 淨流動性: $${fmtNum(us.net_fed_liquidity_trillions, 2)}T (SOMA - TGA - RRP)</div>
               </div>
-              <span class="badge ${us.score >= 4 ? 'bull' : 'warn'}">${esc((us.verdict || '').slice(0, 16))}</span>
+              <span class="badge ${us.score >= 4 ? 'bull' : 'warn'}">${esc(usVerdictBand.slice(0, 18))}</span>
             </div>
+            ${usVerdictAction ? `<div class="verdict-banner ${us.score >= 4 ? 'bull' : 'warn'}" style="margin-top:0;margin-bottom:10px;">${esc(usVerdictBand)} — ${esc(usVerdictAction)}</div>` : ''}
             ${(us.items || []).map((it) => `
               <div class="check-row">
                 <div class="check-left">
@@ -1777,7 +1787,7 @@
             </div>
             <div class="verdict-banner ${cn.extreme_bottom_triggered ? 'warn' : 'bull'}" style="margin-bottom:10px;">
               <div style="font-weight:700;">M2 - M1 剪刀差：${fmtNum(cn.spread_m2_minus_m1, 1)}% ${cn.extreme_bottom_triggered ? '（觸發 >7% 極度悲觀逆向撈底訊號！）' : ''}</div>
-              <div class="sub-label">${esc(cn.verdict || '')}</div>
+              <div class="sub-label">${esc(cnVerdictText)}</div>
             </div>
             ${(cn.items || []).map((it) => `
               <div class="check-row">
