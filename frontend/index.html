@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#135399" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="股票實戰系統" />
+  <link rel="manifest" href="/static/manifest.json" />
+  <title>全教材股票實戰分析系統 — 流動性・債券利率・19項泡沫・CAN SLIM &amp; VCP 選股</title>
+  <meta name="description" content="整合股票教材全部五個單元：美港陸流動性評分、利率與債券四項緊急降息指標、40/30/20/10板塊輪動、19項泡沫偵測及 Weinstein/Minervini/CAN SLIM 選股與進出場計算，支援全球任何股票即時套用。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23135399'/%3E%3Ctext x='16' y='21' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='13'%3EB2B%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="global-loading-bar" class="loading-bar"></div>
+
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-block">
+        <div class="brand-mark">B2B</div>
+        <div>
+          <h1 class="brand-title">全教材股票實戰分析系統</h1>
+          <div class="brand-subtitle">支援美股・港股・台股・全球代號或中文名稱即時套用（Modules 1 – 3.1）</div>
+        </div>
+      </div>
+
+      <div class="search-omnibox-wrap">
+        <form id="stock-search-form" class="search-form" autocomplete="off">
+          <div class="search-input-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <input
+              id="stock-search-input"
+              class="search-input"
+              type="text"
+              placeholder="輸入任何股票代號或名稱：例如 NVDA, AAPL, 0700.HK, 700, 騰訊, 2330, 台積電, WDC..."
+              value="NVDA"
+            />
+          </div>
+          <button id="stock-analyze-btn" type="submit" class="btn btn-primary">即時分析</button>
+          <button id="theme-toggle-btn" type="button" class="btn btn-secondary" title="切換深淺色主題">深色模式</button>
+        </form>
+        <div id="autocomplete-list" class="autocomplete-dropdown"></div>
+      </div>
+    </div>
+
+    <div class="preset-strip">
+      <div id="preset-chips-container" class="preset-inner">
+        <span class="preset-label">快速套用：</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-tabs-bar" aria-label="教材分析單元切換">
+    <button id="tab-btn-stock" class="tab-btn active" data-tab="stock">1. 個股全方位診斷 (3.1 選股實戰)</button>
+    <button id="tab-btn-bubble" class="tab-btn" data-tab="bubble">2. 19項泡沫偵測儀 (3.0 泡沫評分)</button>
+    <button id="tab-btn-compare" class="tab-btn" data-tab="compare">3. 多股橫向比較雷達</button>
+    <button id="tab-btn-macro" class="tab-btn" data-tab="macro">4. 全球流動性・債券・板塊輪動 (1 – 3.0)</button>
+    <button id="tab-btn-wealth" class="tab-btn" data-tab="wealth">5. 金字塔加碼・財務自由・ETF損耗計算機</button>
+  </nav>
+
+  <main class="main-container">
+    <div id="global-error-box" class="error-alert"></div>
+
+    <!-- ==================== TAB 1: SINGLE STOCK DIAGNOSIS ==================== -->
+    <section id="tab-panel-stock" class="tab-panel active">
+      <div class="panel">
+        <div class="stock-hero">
+          <div class="stock-identity">
+            <div class="stock-title-row">
+              <span id="st-symbol" class="stock-sym">--</span>
+              <span id="st-name" class="stock-name">載入中...</span>
+              <span id="st-market-badge" class="badge badge-neutral">--</span>
+              <span id="st-archetype-badge" class="badge badge-bull">--</span>
+            </div>
+            <div id="st-submeta" class="stock-submeta"></div>
+          </div>
+
+          <div class="price-kpi-group">
+            <div>
+              <span id="st-price" class="price-main">--</span>
+              <span id="st-day-chg" class="price-chg">--</span>
+            </div>
+            <div class="score-dial">
+              <span id="st-course-score" class="score-num">--</span>
+              <div class="score-lbl">教材綜合評分<br />(滿分 100)</div>
+            </div>
+            <div class="score-dial">
+              <span id="st-bubble-mini" class="score-num">--</span>
+              <div class="score-lbl">19項泡沫分<br />(滿分 38)</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="st-verdict-banner" class="verdict-banner neutral">
+          <div id="st-verdict-title" class="verdict-title">--</div>
+          <div id="st-verdict-desc" class="verdict-desc">--</div>
+        </div>
+      </div>
+
+      <div class="grid-sidebar">
+        <!-- Left Column: Multi-Pane Technical & Stage Chart + Quarterly EPS Chart -->
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">K線趨勢・Darvas箱型・突破樞紐與 Mansfield 相對強弱圖 (近180交易日)</h2>
+              <span id="st-stage-pill" class="badge badge-neutral">--</span>
+            </div>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#0284c7"></span>20MA</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#d97706"></span>50MA</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#7c3aed"></span>150MA (30W)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#dc2626"></span>200MA</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#0d9488"></span>突破樞紐 Pivot / 目標價</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#be123c"></span>建議停損 Stop</span>
+            </div>
+            <div id="price-chart-readout" class="chart-readout">滑鼠移至圖表上方可檢視每日開高低收、均線與成交量數值</div>
+            <div class="canvas-box">
+              <canvas id="stock-main-canvas" class="chart-canvas" height="440"></canvas>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">CAN SLIM 八大核心檢核表 (M・C・A・N・S・L・I・Stage)</h2>
+              <span class="panel-meta">對應教材第 3.1 單元 P.27 – P.88 &amp; P.341 – P.353</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>代號</th>
+                    <th>檢核維度</th>
+                    <th>即時運算數值</th>
+                    <th>教材過關準則</th>
+                    <th>狀態</th>
+                  </tr>
+                </thead>
+                <tbody id="canslim-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">季度盈餘・營收增速與淨利率趨勢 (Code 33 三重加速檢驗)</h2>
+              <span id="code33-badge" class="badge badge-neutral">--</span>
+            </div>
+            <div class="canvas-box">
+              <canvas id="quarterly-fin-canvas" class="chart-canvas" height="230"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Actionable Trade Plan, Minervini 8-Point Template, Warnings & Credit Check -->
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">實戰進出場計畫與風報比 (Swing Rule &amp; O'Neil 法則)</h2>
+              <span class="panel-meta">3.1 P.270–309</span>
+            </div>
+            <div id="trade-plan-kpis" class="kpi-strip"></div>
+            <div id="detected-patterns-list" style="font-size:12.5px; display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Minervini 8點第二階段趨勢模板</h2>
+              <span id="minervini-score-badge" class="badge badge-neutral">0/8</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>趨勢條件</th>
+                    <th>現況</th>
+                    <th>達標</th>
+                  </tr>
+                </thead>
+                <tbody id="minervini-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">突破後表現・出場警訊與企業信用排雷</h2>
+              <span class="panel-meta">3.0 P.78–85 &amp; 3.1 P.288–316</span>
+            </div>
+            <div id="warnings-and-credit-box" style="display:flex; flex-direction:column; gap:10px; font-size:13px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 19-METRIC BUBBLE ENGINE ==================== -->
+    <section id="tab-panel-bubble" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">19項股票泡沫定量評分引擎 (<span id="bb-stock-label">--</span>)</h2>
+          <span class="panel-meta">教材第 3.0 單元 Part 2 P.218 – P.225 (滿分 38 分)</span>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-cell">
+            <div class="kpi-label">當前泡沫總分</div>
+            <div id="bb-total-score" class="kpi-val">-- / 38</div>
+            <div id="bb-band-text" class="kpi-sub">--</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">泡沫五階段定位 (P.219)</div>
+            <div id="bb-stage-text" class="kpi-val" style="font-size:14px;">--</div>
+            <div class="kpi-sub">Displacement → Boom → Euphoria → Profit-Taking → Panic</div>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">#17 敘事主導度微調</div>
+            <select id="bb-narrative-select" style="width:100%; height:30px; margin-top:4px;">
+              <option value="0">0分 — 基本面主導</option>
+              <option value="1">1分 — 題材故事主導</option>
+              <option value="2">2分 — 狂熱『這次不一樣』</option>
+            </select>
+          </div>
+          <div class="kpi-cell">
+            <div class="kpi-label">#18 散戶/期權擁擠度微調</div>
+            <select id="bb-retail-select" style="width:100%; height:30px; margin-top:4px;">
+              <option value="0">0分 — 機構正常持倉</option>
+              <option value="1">1分 — 熱門主題擁擠</option>
+              <option value="2">2分 — 散戶+末日期權狂熱</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>評估維度</th>
+                <th>指標項目</th>
+                <th>即時數值</th>
+                <th>評分門檻</th>
+                <th>得分</th>
+              </tr>
+            </thead>
+            <tbody id="bubble-19-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: MULTI-STOCK COMPARISON ==================== -->
+    <section id="tab-panel-compare" class="tab-panel">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">多股橫向比較雷達（點擊任何一列可直接切換至該股完整診斷）</h2>
+          <span class="panel-meta">自訂輸入任何美股、港股、台股代號（以逗號分隔）</span>
+        </div>
+        <form id="compare-form" class="search-form" style="margin-bottom:14px; max-width:760px;">
+          <input
+            id="compare-symbols-input"
+            class="search-input"
+            style="padding-left:12px;"
+            type="text"
+            value="NVDA,AAPL,0700.HK,2330.TW,WDC,NEM"
+            placeholder="輸入多隻股票代號，例如 NVDA,TSLA,0700.HK,1810.HK,2330.TW"
+          />
+          <button id="compare-run-btn" type="submit" class="btn btn-primary">同步掃描比較</button>
+        </form>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>代號 / 名稱</th>
+                <th>現價 (日變動)</th>
+                <th>教材評分</th>
+                <th>Weinstein 階段</th>
+                <th>趨勢模板</th>
+                <th>IBD / Mansfield RS</th>
+                <th>季EPS YoY / ROE</th>
+                <th>泡沫分</th>
+                <th>突破樞紐 / 停損 / 目標 (R:R)</th>
+                <th>實戰建議</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: MACRO LIQUIDITY, BONDS & SECTOR ROTATION ==================== -->
+    <section id="tab-panel-macro" class="tab-panel">
+      <div class="grid-2">
+        <!-- US 7-Point Liquidity -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">美股 7分制流動性評分系統 (S&amp;P 500 / Nasdaq)</h2>
+            <span id="us-liq-badge" class="badge badge-neutral">--/7</span>
+          </div>
+          <div id="us-liq-verdict" class="verdict-banner neutral" style="margin-top:0; margin-bottom:12px;"></div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="input-us-m2">US M2 YoY (%) [每月更新]</label>
+              <input id="input-us-m2" type="number" step="0.1" value="4.2" />
+            </div>
+            <div class="field-group">
+              <label for="input-us-m1">US M1 YoY (%) [每月更新]</label>
+              <input id="input-us-m1" type="number" step="0.1" value="2.6" />
+            </div>
+            <div class="field-group" style="justify-content:flex-end;">
+              <button id="btn-recalc-macro" type="button" class="btn btn-secondary" style="height:34px;">重算流動性評分</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>指標</th>
+                  <th>即時數值</th>
+                  <th>多頭條件 (+1分)</th>
+                  <th>得分</th>
+                </tr>
+              </thead>
+              <tbody id="us-liq-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- China/HK 11-Point Liquidity -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">港陸股 11分制流動性評分系統 (HSI / CSI 300)</h2>
+            <span id="cn-liq-badge" class="badge badge-neutral">--/11</span>
+          </div>
+          <div id="cn-liq-verdict" class="verdict-banner neutral" style="margin-top:0; margin-bottom:12px;"></div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="input-cn-m2">中國 M2 YoY (%)</label>
+              <input id="input-cn-m2" type="number" step="0.1" value="7.5" />
+            </div>
+            <div class="field-group">
+              <label for="input-cn-m1">中國 M1 YoY (%)</label>
+              <input id="input-cn-m1" type="number" step="0.1" value="3.8" />
+            </div>
+            <div class="field-group">
+              <label for="input-cn-loans">新增貸款 (十億 CNY)</label>
+              <input id="input-cn-loans" type="number" step="100" value="2600" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>11項人行與信貸指標 (教材 1 P.15–17)</th>
+                  <th>數值</th>
+                  <th>得分</th>
+                </tr>
+              </thead>
+              <tbody id="cn-liq-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Treasury Yield Curve -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">美國國債即時殖利率曲線與倒掛監測 (1M – 30Y)</h2>
+            <span id="yc-spread-badge" class="badge badge-neutral">--</span>
+          </div>
+          <div class="canvas-box">
+            <canvas id="yield-curve-canvas" class="chart-canvas" height="230"></canvas>
+          </div>
+        </div>
+
+        <!-- 4 Emergency Rate Cut Dials -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">緊急降息與系統危機「四個儀表盤」 (The 4 Dials)</h2>
+            <span class="panel-meta">教材第 2.1 單元 P.26 – P.33</span>
+          </div>
+          <div id="emergency-dials-box" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+
+      <div class="grid-sidebar">
+        <!-- 11 GICS 40/30/20/10 Sector Rotation -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">11大 GICS 板塊輪動定量評分 (40%週期 + 30%RS動能 + 20%政策 + 10%籌碼)</h2>
+            <span id="kill-switch-badge" class="badge badge-bull">--</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>排名</th>
+                  <th>板塊 ETF</th>
+                  <th>現價</th>
+                  <th>1M RS (vs SPY)</th>
+                  <th>3M RS (vs SPY)</th>
+                  <th>50MA / 200MA</th>
+                  <th>週期(40%)</th>
+                  <th>動能(30%)</th>
+                  <th>總評分</th>
+                </tr>
+              </thead>
+              <tbody id="sector-rot-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4-Phase Commodity Supercycle & Mag-7 Leadership -->
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">商品超級週期四部曲輪動追蹤</h2>
+              <span class="panel-meta">3.0 Pt 2 P.175–210</span>
+            </div>
+            <div id="supercycle-box" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2 class="panel-title">Mag-7 權重領袖健康度 (防範領頭羊率先破線)</h2>
+              <span id="mag7-badge" class="badge badge-neutral">--/7</span>
+            </div>
+            <div id="mag7-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: PYRAMIDING, WEALTH & ETF DRAG CALCULATORS ==================== -->
+    <section id="tab-panel-wealth" class="tab-panel">
+      <div class="grid-2">
+        <!-- Minervini Add & Reduce Pyramiding Calculator -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Minervini 金字塔加碼「不增加總風險 / 零本金風險」計算機</h2>
+            <span class="panel-meta">教材第 3.1 單元 P.293 (已自動帶入當前分析股票價格)</span>
+          </div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="pyr-s1">首筆股數 (S1)</label>
+              <input id="pyr-s1" type="number" value="1000" />
+            </div>
+            <div class="field-group">
+              <label for="pyr-p1">首筆買入價 (P1)</label>
+              <input id="pyr-p1" type="number" step="0.01" value="100" />
+            </div>
+            <div class="field-group">
+              <label for="pyr-l1">首筆初始停損價 (L1)</label>
+              <input id="pyr-l1" type="number" step="0.01" value="93" />
+            </div>
+            <div class="field-group">
+              <label for="pyr-s2">突破加碼股數 (S2)</label>
+              <input id="pyr-s2" type="number" value="500" />
+            </div>
+            <div class="field-group">
+              <label for="pyr-p2">更高樞紐加碼價 (P2)</label>
+              <input id="pyr-p2" type="number" step="0.01" value="110" />
+            </div>
+          </div>
+          <div id="pyr-results" class="kpi-strip"></div>
+        </div>
+
+        <!-- Financial Freedom 25x + Crash Accelerator DCA + Non-US ETF Drag -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">財務自由 25倍法則・崩盤+50%加速定投與 ETF 股息稅損耗比較</h2>
+            <span class="panel-meta">教材第 1 單元 P.4 &amp; 第 3.0 單元 P.283–307</span>
+          </div>
+          <div class="form-grid">
+            <div class="field-group">
+              <label for="wf-expense">每月生活開支 ($)</label>
+              <input id="wf-expense" type="number" value="25000" />
+            </div>
+            <div class="field-group">
+              <label for="wf-current">現有投資本金 ($)</label>
+              <input id="wf-current" type="number" value="300000" />
+            </div>
+            <div class="field-group">
+              <label for="wf-monthly">每月自動定投額 ($)</label>
+              <input id="wf-monthly" type="number" value="15000" />
+            </div>
+            <div class="field-group">
+              <label for="wf-return">預期指數年化回報 (%)</label>
+              <input id="wf-return" type="number" step="0.5" value="9.5" />
+            </div>
+            <div class="field-group">
+              <label for="wf-years">投資年期 (年)</label>
+              <input id="wf-years" type="number" value="20" />
+            </div>
+          </div>
+          <div id="wf-kpis" class="kpi-strip"></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>S&amp;P 500 ETF 結構 (非美稅務居民比較，教材 P.298–306)</th>
+                  <th>總費用率 TER</th>
+                  <th>股息預扣稅 WHT</th>
+                  <th>每年總拖累估算</th>
+                  <th>期末淨資產估算</th>
+                </tr>
+              </thead>
+              <tbody id="etf-drag-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

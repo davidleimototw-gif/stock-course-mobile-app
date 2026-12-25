@@ -1,0 +1,30 @@
+name: Refresh Daily Stock & Macro Data
+
+on:
+  schedule:
+    - cron: '25 21 * * 1-5'
+    - cron: '35 8 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements.txt pillow
+      - name: Generate fresh docs/data.json
+        run: python scripts/generate_pwa_data.py
+      - name: Commit updated market snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data.json
+          git diff --staged --quiet || git commit -m "chore: auto-refresh daily stock & macro snapshot"
+          git push

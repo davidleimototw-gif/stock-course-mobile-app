@@ -1,0 +1,16 @@
+{
+  "name": "全教材股票實戰分析系統",
+  "short_name": "股票實戰系統",
+  "description": "整合教材 1 至 3.1 單元：流動性、利率債券、板塊輪動、19項泡沫與 CAN SLIM / VCP 選股",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9f8f5",
+  "theme_color": "#135399",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='38' fill='%23135399'/%3E%3Ctext x='96' y='122' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='72'%3EB2B%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

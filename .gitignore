@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.apk
+flutter_mobile_app/build/
+flutter_mobile_app/.dart_tool/
+flutter_mobile_app/.flutter-plugins*
+flutter_mobile_app/android/.gradle/
+flutter_mobile_app/android/local.properties

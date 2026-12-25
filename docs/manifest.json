@@ -1,0 +1,25 @@
+{
+  "name": "股票教材實戰 App",
+  "short_name": "股票實戰",
+  "description": "全5單元：美港陸流動性・債券四儀表・板塊輪動・19項泡沫・CAN SLIM & VCP 選股",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f131a",
+  "theme_color": "#0f131a",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
