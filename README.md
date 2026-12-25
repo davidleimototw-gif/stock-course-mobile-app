@@ -14,11 +14,12 @@
 1. 用 iPhone **Safari** 開啟：  
    👉 **https://davidleimototw-gif.github.io/stock-course-mobile-app/**
 2. 點擊底部 **「分享」** ➔ **「加入主畫面」(Add to Home Screen)** ➔ **「新增」**。
-3. 桌面即會出現專屬 App 圖示，全螢幕無網址列操作，支援離線瀏覽與每交易日 GitHub Actions 自動更新數據。
+3. 桌面即會出現專屬 App 圖示，全螢幕無網址列操作，支援離線瀏覽與 **盤中每 15 秒免 Key 自動即時更新報價**（及每交易日 GitHub Actions 自動更新快照）。
 
-### 🤖 Android 原生 App (`.apk`)
-- 直接於手機下載並安裝 Release 版 `.apk`（免伺服器，直接透過手機網路即時抓取全球股票 K 線與 NY Fed 總經數據）：  
-  👉 **[點此下載 stock-course-app.apk (v1.0.0)](https://github.com/davidleimototw-gif/stock-course-mobile-app/releases/download/v1.0.0/stock-course-app.apk)**
+### 🤖 Android 原生 App (`.apk` v1.1.0 — 15秒盤中實時自動刷新版)
+- 直接於手機下載並安裝 Release 版 `.apk`（免伺服器，直接透過手機網路即時抓取全球股票 K 線與 NY Fed 總經數據，支援美股盤前／盤後價）：
+  - ⚡ **輕量極速版（推薦現代 64-bit Android 手機）**：👉 **[點此下載 stock-course-app-arm64.apk (v1.1.0)](https://github.com/davidleimototw-gif/stock-course-mobile-app/releases/download/v1.1.0/stock-course-app-arm64.apk)**
+  - 📦 **全架構通用版（相容所有新舊款 Android 裝置）**：👉 **[點此下載 stock-course-app.apk (v1.1.0)](https://github.com/davidleimototw-gif/stock-course-mobile-app/releases/download/v1.1.0/stock-course-app.apk)**
 
 ---
 

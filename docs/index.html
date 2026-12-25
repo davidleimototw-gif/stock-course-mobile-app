@@ -498,6 +498,98 @@
       text-align: left;
     }
     table.simple-tbl th { color: var(--muted); font-weight: 600; }
+
+    /* Live Auto-Refresh Bar & Tick Flash */
+    .live-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding: 5px 8px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+    .live-status-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+    .pulse-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--bull);
+      flex-shrink: 0;
+    }
+    .pulse-dot.paused { background: var(--muted); }
+    .pulse-dot.syncing {
+      background: var(--accent);
+      animation: livePulse 0.9s infinite alternate;
+    }
+    .pulse-dot.live {
+      background: var(--bull);
+      animation: livePulse 1.6s infinite alternate;
+    }
+    @keyframes livePulse {
+      from { opacity: 0.35; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1.15); }
+    }
+    .live-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .btn-live-sm {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-live-sm.active {
+      background: var(--bull-soft);
+      color: var(--bull);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+    .ext-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+      margin-top: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    @keyframes flashUp {
+      0% { background: rgba(16, 185, 129, 0.32); }
+      100% { background: transparent; }
+    }
+    @keyframes flashDown {
+      0% { background: rgba(244, 63, 94, 0.32); }
+      100% { background: transparent; }
+    }
+    .flash-up { animation: flashUp 1.1s ease-out; border-radius: 6px; padding: 0 3px; }
+    .flash-down { animation: flashDown 1.1s ease-out; border-radius: 6px; padding: 0 3px; }
   </style>
 </head>
 <body>
@@ -511,6 +603,16 @@
         <div class="top-actions">
           <button class="btn-pill primary" id="btnOpenInstall" type="button">📲 安裝 App / APK</button>
           <button class="btn-pill" id="btnTheme" type="button" aria-label="切換深淺色">🌗</button>
+        </div>
+      </div>
+      <div class="live-bar">
+        <div class="live-status-left">
+          <span class="pulse-dot live" id="livePulseDot"></span>
+          <span id="liveStatusBadge" class="num">⚡ 實時連線準備中...</span>
+        </div>
+        <div class="live-bar-actions">
+          <button type="button" class="btn-live-sm active" id="btnAutoRefresh">⚡ 15秒自動: 開</button>
+          <button type="button" class="btn-live-sm" id="btnRefreshNow">🔄 刷新</button>
         </div>
       </div>
       <form class="search-row" id="searchForm">
@@ -586,18 +688,36 @@
 
       <a
         class="apk-dl-card"
-        href="https://github.com/davidleimototw-gif/stock-course-mobile-app/releases/download/v1.0.0/stock-course-app.apk"
+        href="https://github.com/davidleimototw-gif/stock-course-mobile-app/releases/download/v1.1.0/stock-course-app-arm64.apk"
         target="_blank"
         rel="noopener"
       >
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <div style="font-weight:800;font-size:15px;color:var(--bull);">🤖 Android 原生 App (.apk) 直接下載</div>
+            <div style="font-weight:800;font-size:15px;color:var(--bull);">⚡ Android 原生 App v1.1.0 輕量極速版 (ARM64)</div>
             <div style="font-size:12px;color:var(--muted);margin-top:3px;">
-              免伺服器！出街用 4G/5G 直接連線全球美股、港股、台股即時 K 線與美國聯準會數據
+              推薦現代 64-bit Android 手機下載！免伺服器，支援 15 秒盤中實時自動刷新與盤前/盤後價
             </div>
           </div>
           <span class="badge bull">下載 APK</span>
+        </div>
+      </a>
+
+      <a
+        class="apk-dl-card"
+        style="background:var(--surface-2);border-color:var(--border);"
+        href="https://github.com/davidleimototw-gif/stock-course-mobile-app/releases/download/v1.1.0/stock-course-app.apk"
+        target="_blank"
+        rel="noopener"
+      >
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-weight:700;font-size:13.5px;">📦 Android 通用版 v1.1.0 (Universal)</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">
+              相容所有新舊款 Android 裝置（體積較大）
+            </div>
+          </div>
+          <span class="badge neutral">下載通用版</span>
         </div>
       </a>
 
@@ -608,14 +728,14 @@
           <li>向下滑動點選 <strong>「加入主畫面」(Add to Home Screen)</strong> ➔ 點右上角「新增」。</li>
         </ol>
         <div class="sub-label" style="margin-top:6px;">
-          完成後桌面會出現專屬 K 線圖示，打開即為無網址列全螢幕 App，搭地鐵離線亦可使用，且每交易日自動更新數據！
+          完成後桌面會出現專屬 K 線圖示，打開即為無網址列全螢幕 App，搭地鐵離線亦可使用，開市時每 15 秒自動即時更新！
         </div>
       </div>
 
       <div class="card" style="margin-bottom:0;background:var(--surface-2);">
         <div style="font-weight:700;margin-bottom:4px;">⚡ 任意冷門股票即時連線設定（選填）</div>
         <div class="sub-label" style="margin-bottom:8px;">
-          本頁已內建 24 隻核心美港台股每日自動更新及前端即時 K 線解析引擎。如你有部署專屬 FastAPI 後端，可填入網址：
+          本頁已內建免 Key 直連報價與 K 線引擎（支援美／港／台股）。如你有部署專屬 FastAPI 後端，可填入網址：
         </div>
         <div class="search-row" style="margin-bottom:0;">
           <input type="url" id="apiUrlInput" class="search-input" placeholder="選填：https://your-api.onrender.com" />
@@ -661,7 +781,12 @@
         radarSort: 'SCORE',
         apiUrl: (localStorage.getItem('b2b_api_url') || '').replace(/\/+$/, ''),
         theme: localStorage.getItem('b2b_theme') || 'dark',
-        offlineCustomResult: null
+        offlineCustomResult: null,
+        autoRefresh: localStorage.getItem('b2b_auto_refresh') !== '0',
+        isRefreshing: false,
+        lastLiveSync: null,
+        lastFlashMap: {},
+        autoRefreshTimer: null
       };
 
       function showToast(msg) {
@@ -758,6 +883,7 @@
       function selectStock(sym) {
         if (!state.stockMap[sym]) return;
         state.currentSymbol = sym;
+        renderLiveBar();
         renderQuickChips();
         renderStockTab();
         renderBubbleTab();
@@ -784,7 +910,447 @@
         else if (state.activeTab === 'calc') renderCalcTab();
       }
 
-      /* ---------- Live Browser Any-Stock Fallback Engine ---------- */
+      /* ---------- Direct-CORS Live Market Engine (No API Key Required) ---------- */
+      const TV_COLS = [
+        'name', 'description', 'close', 'change', 'open', 'high', 'low', 'volume',
+        'SMA20', 'SMA50', 'SMA100', 'SMA200', 'price_52_week_high', 'price_52_week_low',
+        'premarket_close', 'premarket_change', 'postmarket_close', 'postmarket_change',
+        'Perf.1M', 'Perf.3M', 'Perf.6M', 'Perf.Y', 'average_volume_60d_calc',
+        'price_earnings_ttm', 'return_on_equity', 'debt_to_equity'
+      ];
+      const MACRO_ETFS = ['SPY', 'QQQ', 'HYG', 'LQD', 'XLC', 'XLI', 'XLK', 'XLY', 'XLB', 'XLE', 'XLF', 'XLU', 'XLRE', 'XLV', 'XLP'];
+
+      function getTzParts(tz) {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).formatToParts(new Date());
+        const map = {};
+        parts.forEach((p) => { map[p.type] = p.value; });
+        const hr = parseInt(map.hour === '24' ? '0' : map.hour, 10);
+        const min = parseInt(map.minute, 10);
+        return { wd: map.weekday, mins: hr * 60 + min };
+      }
+
+      function getMarketSessionInfo(market) {
+        const mkt = market || 'US';
+        if (mkt === 'HK') {
+          const { wd, mins } = getTzParts('Asia/Hong_Kong');
+          const open = wd !== 'Sat' && wd !== 'Sun' && ((mins >= 570 && mins < 720) || (mins >= 780 && mins < 960));
+          return { code: open ? 'OPEN' : 'CLOSED', text: open ? '🟡 港股盤中 (免費源15m)' : '🕒 港股休市 (最新收市)' };
+        }
+        if (mkt === 'TW') {
+          const { wd, mins } = getTzParts('Asia/Taipei');
+          const open = wd !== 'Sat' && wd !== 'Sun' && (mins >= 540 && mins < 810);
+          return { code: open ? 'OPEN' : 'CLOSED', text: open ? '🟡 台股盤中 (免費源即時/延遲)' : '🕒 台股休市 (最新收市)' };
+        }
+        const { wd, mins } = getTzParts('America/New_York');
+        const isWd = wd !== 'Sat' && wd !== 'Sun';
+        if (isWd && mins >= 570 && mins < 960) return { code: 'OPEN', text: '🟢 美股盤中實時' };
+        if (isWd && mins >= 240 && mins < 570) return { code: 'PRE', text: '🌅 美股盤前實時' };
+        if (isWd && mins >= 960 && mins < 1200) return { code: 'POST', text: '🌙 美股盤後實時' };
+        return { code: 'CLOSED', text: '🕒 美股休市 (最新收市)' };
+      }
+
+      function fmtTimeHMS(dt) {
+        if (!dt) return '';
+        return dt.toTimeString().slice(0, 8);
+      }
+
+      function renderLiveBar() {
+        const dot = document.getElementById('livePulseDot');
+        const badge = document.getElementById('liveStatusBadge');
+        const autoBtn = document.getElementById('btnAutoRefresh');
+        if (!dot || !badge || !autoBtn) return;
+
+        const cur = state.stockMap[state.currentSymbol];
+        const mkt = (cur && cur.market_context && cur.market_context.market) || 'US';
+        const sess = getMarketSessionInfo(mkt);
+        const timeStr = state.lastLiveSync ? ` · ${fmtTimeHMS(state.lastLiveSync)}` : '';
+
+        if (state.isRefreshing) {
+          dot.className = 'pulse-dot syncing';
+          badge.textContent = `同步即時行情中...${timeStr}`;
+        } else if (!state.autoRefresh) {
+          dot.className = 'pulse-dot paused';
+          badge.textContent = `${sess.text} (已暫停)${timeStr}`;
+        } else {
+          dot.className = sess.code === 'CLOSED' ? 'pulse-dot paused' : 'pulse-dot live';
+          badge.textContent = `${sess.text}${timeStr}`;
+        }
+
+        autoBtn.classList.toggle('active', state.autoRefresh);
+        autoBtn.textContent = state.autoRefresh ? '⚡ 15秒自動: 開' : '⏸ 15秒自動: 關';
+      }
+
+      function parseTvRow(row) {
+        const d = row.d || [];
+        return {
+          exchangeTicker: row.s || '',
+          name: d[0],
+          description: d[1],
+          close: d[2],
+          change: d[3],
+          open: d[4],
+          high: d[5],
+          low: d[6],
+          volume: d[7],
+          sma20: d[8],
+          sma50: d[9],
+          sma100: d[10],
+          sma200: d[11],
+          high52w: d[12],
+          low52w: d[13],
+          premarket_close: d[14],
+          premarket_change: d[15],
+          postmarket_close: d[16],
+          postmarket_change: d[17],
+          perf1m: d[18],
+          perf3m: d[19],
+          perf6m: d[20],
+          perf1y: d[21],
+          avgVol60: d[22],
+          pe: d[23],
+          roe: d[24],
+          de: d[25]
+        };
+      }
+
+      function symbolToMarketBucket(sym) {
+        if (sym.endsWith('.HK')) {
+          return { bucket: 'hongkong', tvName: String(parseInt(sym.replace('.HK', ''), 10)) };
+        }
+        if (sym.endsWith('.TW') || sym.endsWith('.TWO')) {
+          return { bucket: 'taiwan', tvName: sym.replace(/\.(TW|TWO)$/, '') };
+        }
+        return { bucket: 'america', tvName: sym.replace(/-/g, '.') };
+      }
+
+      async function queryTradingViewScanner(bucket, names) {
+        if (!names.length) return [];
+        const unique = Array.from(new Set(names));
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        try {
+          const res = await fetch(`https://scanner.tradingview.com/${bucket}/scan`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: JSON.stringify({
+              filter: [{ left: 'name', operation: 'in_range', right: unique }],
+              columns: TV_COLS,
+              range: [0, Math.max(80, unique.length + 10)]
+            }),
+            signal: ctrl.signal
+          });
+          if (!res.ok) return [];
+          const json = await res.json();
+          return (json && json.data) || [];
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function fetchTradingViewBatch() {
+        const buckets = { america: [], hongkong: [], taiwan: [] };
+        const revMap = { america: {}, hongkong: {}, taiwan: {} };
+
+        state.stocks.forEach((s) => {
+          const { bucket, tvName } = symbolToMarketBucket(s.symbol);
+          buckets[bucket].push(tvName);
+          revMap[bucket][tvName.toUpperCase()] = s.symbol;
+        });
+        MACRO_ETFS.forEach((etf) => {
+          buckets.america.push(etf);
+          if (!revMap.america[etf]) revMap.america[etf] = etf;
+        });
+
+        const out = {};
+        const entries = Object.entries(buckets).filter(([, list]) => list.length > 0);
+        const results = await Promise.allSettled(entries.map(([b, list]) => queryTradingViewScanner(b, list)));
+        results.forEach((r, idx) => {
+          if (r.status !== 'fulfilled') return;
+          const bucket = entries[idx][0];
+          r.value.forEach((row) => {
+            const parsed = parseTvRow(row);
+            const key = String(parsed.name || '').toUpperCase();
+            const canonical = revMap[bucket][key] || key;
+            out[canonical] = parsed;
+            if (bucket === 'america') out[key] = parsed;
+          });
+        });
+        return out;
+      }
+
+      function parseCnbcNum(val) {
+        if (val == null || val === '') return null;
+        const n = parseFloat(String(val).replace(/[,%$]/g, ''));
+        return Number.isNaN(n) ? null : n;
+      }
+
+      async function fetchCnbcQuotes(cnbcSymbols) {
+        if (!cnbcSymbols.length) return {};
+        const encoded = encodeURIComponent(cnbcSymbols.join('|'));
+        const url = `https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=${encoded}&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json`;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 7000);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal });
+          if (!res.ok) return {};
+          const json = await res.json();
+          const list = (json && json.FormattedQuoteResult && json.FormattedQuoteResult.FormattedQuote) || [];
+          const arr = Array.isArray(list) ? list : [list];
+          const map = {};
+          arr.forEach((q) => {
+            if (!q || q.code !== '0' && q.code !== 0) return;
+            map[q.symbol] = q;
+          });
+          return map;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function applyLiveQuoteToStock(st, q, cnbcExtra) {
+        if (!st || !q || q.close == null || Number.isNaN(Number(q.close))) return;
+        const newPrice = Number(q.close);
+        const oldPrice = st.price && st.price.current != null ? Number(st.price.current) : newPrice;
+        if (Math.abs(newPrice - oldPrice) >= 0.001) {
+          state.lastFlashMap[st.symbol] = newPrice > oldPrice ? 'up' : 'down';
+        }
+        st.price = st.price || {};
+        st.price.current = +newPrice.toFixed(newPrice < 10 ? 3 : 2);
+        if (q.change != null && !Number.isNaN(Number(q.change))) {
+          st.price.day_change_pct = +Number(q.change).toFixed(2);
+        }
+        if (q.high52w != null) st.price.high_52w = +Number(q.high52w).toFixed(2);
+        if (q.low52w != null) st.price.low_52w = +Number(q.low52w).toFixed(2);
+        if (st.price.low_52w > 0) {
+          st.price.pct_above_52w_low = +(((newPrice / st.price.low_52w) - 1) * 100).toFixed(1);
+        }
+        if (st.price.high_52w > 0) {
+          st.price.pct_from_52w_high = +(((newPrice / st.price.high_52w) - 1) * 100).toFixed(1);
+        }
+
+        const mkt = (st.market_context && st.market_context.market) || 'US';
+        const sess = getMarketSessionInfo(mkt);
+        let extLabel = null, extPrice = null, extChangePct = null;
+        if (mkt === 'US') {
+          if (sess.code === 'PRE' && q.premarket_close != null) {
+            extLabel = '🌅 盤前';
+            extPrice = +Number(q.premarket_close).toFixed(2);
+            extChangePct = q.premarket_change != null ? +Number(q.premarket_change).toFixed(2) : null;
+          } else if ((sess.code === 'POST' || sess.code === 'CLOSED') && q.postmarket_close != null) {
+            extLabel = '🌙 盤後';
+            extPrice = +Number(q.postmarket_close).toFixed(2);
+            extChangePct = q.postmarket_change != null ? +Number(q.postmarket_change).toFixed(2) : null;
+          } else if (q.premarket_close != null && sess.code === 'OPEN') {
+            extLabel = '🌅 曾見盤前';
+            extPrice = +Number(q.premarket_close).toFixed(2);
+            extChangePct = q.premarket_change != null ? +Number(q.premarket_change).toFixed(2) : null;
+          }
+          if (cnbcExtra && cnbcExtra.ExtendedMktQuote && cnbcExtra.ExtendedMktQuote.last) {
+            const cExt = parseCnbcNum(cnbcExtra.ExtendedMktQuote.last);
+            const cExtPct = parseCnbcNum(cnbcExtra.ExtendedMktQuote.change_pct);
+            if (cExt != null && sess.code !== 'OPEN') {
+              extLabel = sess.code === 'PRE' ? '🌅 盤前' : '🌙 盤後';
+              extPrice = +cExt.toFixed(2);
+              extChangePct = cExtPct != null ? +cExtPct.toFixed(2) : extChangePct;
+            }
+          }
+        }
+        st._live = {
+          extLabel,
+          extPrice,
+          extChangePct,
+          sessionText: sess.text,
+          syncedAt: fmtTimeHMS(new Date())
+        };
+        st.updated_at = `${new Date().toISOString().slice(0, 10)} ${st._live.syncedAt} (即時)`;
+
+        // Patch latest candlestick bar & recalculate 20/50/200 MA
+        if (Array.isArray(st.chart_daily_180) && st.chart_daily_180.length > 0) {
+          const bars = st.chart_daily_180;
+          const lastBar = bars[bars.length - 1];
+          lastBar.c = +newPrice.toFixed(2);
+          if (q.open != null) lastBar.o = +Number(q.open).toFixed(2);
+          lastBar.h = +Math.max(lastBar.h || newPrice, Number(q.high || newPrice), newPrice).toFixed(2);
+          lastBar.l = +Math.min(lastBar.l || newPrice, Number(q.low || newPrice), newPrice).toFixed(2);
+          if (q.volume != null) lastBar.v = Math.max(lastBar.v || 0, Math.round(Number(q.volume)));
+          const closes = bars.map((b) => b.c);
+          const ma20v = q.sma20 != null ? +Number(q.sma20).toFixed(2) : smaAt(closes, bars.length - 1, 20);
+          const ma50v = q.sma50 != null ? +Number(q.sma50).toFixed(2) : smaAt(closes, bars.length - 1, 50);
+          if (ma20v != null) lastBar.ma20 = +Number(ma20v).toFixed(2);
+          if (ma50v != null) lastBar.ma50 = +Number(ma50v).toFixed(2);
+          if (q.sma200 != null) lastBar.ma200 = +Number(q.sma200).toFixed(2);
+        }
+
+        // Recalculate trend metrics & Minervini checks #1, #5, #6, #7
+        const tr = st.stage_and_trend;
+        if (tr) {
+          if (q.sma20 != null) tr.sma20 = +Number(q.sma20).toFixed(2);
+          if (q.sma50 != null) tr.sma50 = +Number(q.sma50).toFixed(2);
+          if (q.sma200 != null) tr.sma200 = +Number(q.sma200).toFixed(2);
+          if (Array.isArray(tr.minervini_checks)) {
+            const m150 = tr.sma150 || tr.sma200 || newPrice;
+            const m200 = tr.sma200 || m150;
+            const m50 = tr.sma50 || newPrice;
+            tr.minervini_checks.forEach((chk) => {
+              if (chk.id === 1) {
+                chk.passed = newPrice > m150 && newPrice > m200;
+                chk.detail = `現價 ${fmtNum(newPrice)} vs 150MA ${fmtNum(m150)} / 200MA ${fmtNum(m200)}`;
+              } else if (chk.id === 5) {
+                chk.passed = newPrice > m50;
+                chk.detail = `現價 ${fmtNum(newPrice)} vs 50MA ${fmtNum(m50)}`;
+              } else if (chk.id === 6 && st.price.pct_above_52w_low != null) {
+                chk.passed = st.price.pct_above_52w_low >= 30;
+                chk.detail = `+${fmtNum(st.price.pct_above_52w_low, 1)}%`;
+              } else if (chk.id === 7 && st.price.pct_from_52w_high != null) {
+                chk.passed = st.price.pct_from_52w_high >= -25;
+                chk.detail = `${fmtNum(st.price.pct_from_52w_high, 1)}%`;
+              }
+            });
+            tr.minervini_pass_count = tr.minervini_checks.filter((c) => c.passed).length;
+          }
+        }
+
+        // Recalculate Pivot breakout distance & buy-zone status
+        const tp = st.patterns_and_trade_plan && st.patterns_and_trade_plan.trade_plan;
+        if (tp && tp.pivot_buy_point > 0) {
+          const vsPiv = +(((newPrice / tp.pivot_buy_point) - 1) * 100).toFixed(2);
+          tp.current_vs_pivot_pct = vsPiv;
+          if (vsPiv >= 0 && vsPiv <= 5) {
+            tp.buy_zone_status = `IN_BUY_ZONE (突破 +${fmtNum(vsPiv, 1)}% 買進區內)`;
+          } else if (vsPiv > 5) {
+            tp.buy_zone_status = `EXTENDED (高於買點 +${fmtNum(vsPiv, 1)}% — 勿追高)`;
+          } else if (vsPiv >= -4) {
+            tp.buy_zone_status = `APPROACHING_PIVOT (距突破點僅 ${fmtNum(Math.abs(vsPiv), 1)}% — 列入 Buy Alert)`;
+          } else {
+            tp.buy_zone_status = `WAITING_SETUP (距買點 ${fmtNum(vsPiv, 1)}%)`;
+          }
+        }
+      }
+
+      function applyLiveMacroQuotes(tvMap, cnbcMap) {
+        if (!state.macro) return;
+        const mh = state.macro.market_health_and_supercycle;
+        if (mh) {
+          const vixQ = cnbcMap['.VIX'];
+          if (vixQ) {
+            const vLast = parseCnbcNum(vixQ.last);
+            if (vLast != null) {
+              if (typeof mh.vix === 'object' && mh.vix) {
+                mh.vix.last = +vLast.toFixed(2);
+                const vChg = parseCnbcNum(vixQ.change_pct);
+                if (vChg != null) mh.vix.change_pct = +vChg.toFixed(2);
+              } else {
+                mh.vix = +vLast.toFixed(2);
+              }
+            }
+          }
+          [['SPY', 'spy'], ['QQQ', 'qqq'], ['HYG', 'hyg'], ['LQD', 'lqd']].forEach(([tk, field]) => {
+            const q = tvMap[tk];
+            if (q && q.close != null && mh[field] != null) {
+              if (typeof mh[field] === 'object') {
+                mh[field].last = +Number(q.close).toFixed(2);
+                if (q.change != null) mh[field].change_pct = +Number(q.change).toFixed(2);
+              } else {
+                mh[field] = +Number(q.close).toFixed(2);
+              }
+            }
+          });
+        }
+        const sr = state.macro.sector_rotation_engine;
+        if (sr && Array.isArray(sr.rankings)) {
+          const spyQ = tvMap['SPY'];
+          const spy1m = spyQ && spyQ.perf1m != null ? Number(spyQ.perf1m) : null;
+          const spy3m = spyQ && spyQ.perf3m != null ? Number(spyQ.perf3m) : null;
+          sr.rankings.forEach((r) => {
+            const q = tvMap[r.etf];
+            if (!q) return;
+            if (q.close != null) r.last = +Number(q.close).toFixed(2);
+            if (q.perf1m != null) {
+              r.ret_1m = +Number(q.perf1m).toFixed(2);
+              if (spy1m != null) r.rs_1m_vs_spy = +(r.ret_1m - spy1m).toFixed(2);
+            }
+            if (q.perf3m != null) {
+              r.ret_3m = +Number(q.perf3m).toFixed(2);
+              if (spy3m != null) r.rs_3m_vs_spy = +(r.ret_3m - spy3m).toFixed(2);
+            }
+            if (q.sma50 != null && q.close != null) r.above_50ma = Number(q.close) > Number(q.sma50);
+            if (q.sma200 != null && q.close != null) r.above_200ma = Number(q.close) > Number(q.sma200);
+          });
+        }
+      }
+
+      async function refreshAllLiveQuotes({ silent = false } = {}) {
+        if (state.isRefreshing || !state.stocks.length) return;
+        state.isRefreshing = true;
+        renderLiveBar();
+        try {
+          const cur = state.stockMap[state.currentSymbol];
+          const cnbcSyms = ['.VIX'];
+          if (cur) {
+            const mkt = (cur.market_context && cur.market_context.market) || 'US';
+            if (mkt === 'US') cnbcSyms.push(cur.symbol.replace(/-/g, '.'));
+            else if (mkt === 'TW') cnbcSyms.push(cur.symbol.replace(/\.(TW|TWO)$/, '-TW'));
+          }
+          const [tvRes, cnbcRes] = await Promise.allSettled([
+            fetchTradingViewBatch(),
+            fetchCnbcQuotes(cnbcSyms)
+          ]);
+          const tvMap = tvRes.status === 'fulfilled' ? tvRes.value : {};
+          const cnbcMap = cnbcRes.status === 'fulfilled' ? cnbcRes.value : {};
+
+          let updated = 0;
+          state.stocks.forEach((st) => {
+            const q = tvMap[st.symbol];
+            const cKey = st.symbol.endsWith('.TW') ? st.symbol.replace(/\.(TW|TWO)$/, '-TW') : st.symbol.replace(/-/g, '.');
+            if (q) {
+              applyLiveQuoteToStock(st, q, cnbcMap[cKey]);
+              updated++;
+            }
+          });
+          applyLiveMacroQuotes(tvMap, cnbcMap);
+
+          if (updated > 0 || Object.keys(cnbcMap).length > 0) {
+            state.lastLiveSync = new Date();
+            // Silent UI update without interrupting scroll or focused calc inputs
+            if (state.activeTab === 'calc') {
+              const activeEl = document.activeElement;
+              const typing = activeEl && activeEl.tagName === 'INPUT' && activeEl.closest('#calcContent');
+              if (!typing) renderCalcTab();
+            } else {
+              renderActiveTab();
+            }
+            if (!silent) showToast(`⚡ 已即時更新 ${updated} 隻股票報價與盤後數據`);
+            // Clear flash indicators after animation window
+            setTimeout(() => { state.lastFlashMap = {}; }, 1300);
+          } else if (!silent) {
+            showToast('目前無法連接即時報價源，保留最新快取');
+          }
+        } catch (_) {
+          if (!silent) showToast('即時刷新逾時，請稍後再試');
+        } finally {
+          state.isRefreshing = false;
+          renderLiveBar();
+        }
+      }
+
+      function setupAutoRefreshTimer() {
+        if (state.autoRefreshTimer) {
+          clearInterval(state.autoRefreshTimer);
+          state.autoRefreshTimer = null;
+        }
+        state.autoRefreshTimer = setInterval(() => {
+          if (state.autoRefresh && !document.hidden) {
+            refreshAllLiveQuotes({ silent: true });
+          }
+        }, 15000);
+      }
+
       function smaAt(arr, idx, win) {
         if (idx + 1 < win) return null;
         let sum = 0;
@@ -803,143 +1369,175 @@
         return Number(Math.max(0.01, base).toFixed(2));
       }
 
-      async function fetchYahooChartBrowser(symbol) {
-        const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d`;
-        const urls = [
-          `https://corsproxy.io/?${encodeURIComponent(target)}`,
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
-        ];
+      async function fetchTencentBars(symbol, tvExchangeTicker) {
+        let urls = [];
+        if (symbol.endsWith('.HK')) {
+          const code = 'hk' + symbol.replace('.HK', '').padStart(5, '0');
+          urls = [`https://web.ifzq.gtimg.cn/appstock/app/hkfqkline/get?param=${code},day,,,260,qfq`];
+        } else if (!symbol.endsWith('.TW') && !symbol.endsWith('.TWO')) {
+          const clean = symbol.replace(/-/g, '_');
+          const exMap = { NASDAQ: '.OQ', NYSE: '.N', AMEX: '.AM' };
+          const exPrefix = (tvExchangeTicker || '').split(':')[0];
+          const preferred = exMap[exPrefix];
+          const suffixes = preferred ? [preferred, '.OQ', '.N', '.AM'] : ['.OQ', '.N', '.AM'];
+          const uniqueSuf = Array.from(new Set(suffixes));
+          urls = uniqueSuf.map((sf) => `https://web.ifzq.gtimg.cn/appstock/app/usfqkline/get?param=us${clean}${sf},day,,,260,qfq`);
+        }
         for (const u of urls) {
           try {
             const ctrl = new AbortController();
-            const timer = setTimeout(() => ctrl.abort(), 7500);
+            const timer = setTimeout(() => ctrl.abort(), 7000);
             const res = await fetch(u, { signal: ctrl.signal });
             clearTimeout(timer);
             if (!res.ok) continue;
             const json = await res.json();
-            const result = json && json.chart && json.chart.result && json.chart.result[0];
-            if (result && result.timestamp && result.timestamp.length > 40) return result;
-          } catch (_) { /* try next relay */ }
+            const data = (json && json.data) || {};
+            const key = Object.keys(data)[0];
+            if (!key || !data[key]) continue;
+            const rawBars = data[key].qfqday || data[key].day || [];
+            if (!rawBars || rawBars.length < 30) continue;
+            // Tencent row format: [date, open, close, high, low, volume, ...]
+            const bars = rawBars.map((r) => ({
+              d: String(r[0]),
+              o: +parseFloat(r[1]).toFixed(2),
+              c: +parseFloat(r[2]).toFixed(2),
+              h: +parseFloat(r[3]).toFixed(2),
+              l: +parseFloat(r[4]).toFixed(2),
+              v: Math.round(parseFloat(r[5]) || 0)
+            })).filter((b) => !Number.isNaN(b.c) && b.c > 0);
+            if (bars.length >= 30) return bars;
+          } catch (_) { /* try next suffix */ }
         }
-        return null;
+        return [];
       }
 
-      function buildStockFromYahooChart(sym, chart) {
-        const meta = chart.meta || {};
-        const ts = chart.timestamp || [];
-        const q = (chart.indicators && chart.indicators.quote && chart.indicators.quote[0]) || {};
-        const bars = [];
-        for (let i = 0; i < ts.length; i++) {
-          const o = q.open && q.open[i];
-          const h = q.high && q.high[i];
-          const l = q.low && q.low[i];
-          const c = q.close && q.close[i];
-          const v = (q.volume && q.volume[i]) || 0;
-          if (o == null || h == null || l == null || c == null) continue;
-          const dt = new Date(ts[i] * 1000).toISOString().slice(0, 10);
-          bars.push({ d: dt, o: +o.toFixed(2), h: +h.toFixed(2), l: +l.toFixed(2), c: +c.toFixed(2), v: Math.round(v) });
+      function buildStockFromDirectCors(sym, tvQuote, tencentBars) {
+        const isHK = sym.endsWith('.HK');
+        const isTW = sym.endsWith('.TW') || sym.endsWith('.TWO');
+        const curCode = isHK ? 'HKD' : isTW ? 'TWD' : 'USD';
+        let bars = Array.isArray(tencentBars) ? tencentBars.slice() : [];
+        const hasBars = bars.length >= 30;
+        const currPrice = tvQuote && tvQuote.close != null ? +Number(tvQuote.close).toFixed(2) : (hasBars ? bars[bars.length - 1].c : 0);
+        if (currPrice <= 0) return null;
+
+        if (hasBars) {
+          const lastBar = bars[bars.length - 1];
+          lastBar.c = currPrice;
+          if (tvQuote && tvQuote.high != null) lastBar.h = Math.max(lastBar.h, +Number(tvQuote.high).toFixed(2));
+          if (tvQuote && tvQuote.low != null) lastBar.l = Math.min(lastBar.l, +Number(tvQuote.low).toFixed(2));
+          const closes = bars.map((b) => b.c);
+          bars.forEach((b, i) => {
+            b.ma20 = smaAt(closes, i, 20);
+            b.ma50 = smaAt(closes, i, 50);
+            b.ma150 = smaAt(closes, i, 150);
+            b.ma200 = smaAt(closes, i, 200);
+          });
+        } else {
+          // Synthesize compact placeholder series when only TradingView snapshot is available (e.g. TW uncached)
+          const today = new Date().toISOString().slice(0, 10);
+          bars = [{
+            d: today,
+            o: +(tvQuote.open || currPrice).toFixed(2),
+            h: +(tvQuote.high || currPrice).toFixed(2),
+            l: +(tvQuote.low || currPrice).toFixed(2),
+            c: currPrice,
+            v: Math.round(tvQuote.volume || 0),
+            ma20: tvQuote.sma20 != null ? +Number(tvQuote.sma20).toFixed(2) : currPrice,
+            ma50: tvQuote.sma50 != null ? +Number(tvQuote.sma50).toFixed(2) : currPrice,
+            ma150: tvQuote.sma100 != null ? +Number(tvQuote.sma100).toFixed(2) : currPrice,
+            ma200: tvQuote.sma200 != null ? +Number(tvQuote.sma200).toFixed(2) : currPrice
+          }];
         }
-        if (bars.length < 40) throw new Error('K 線資料不足');
-        const closes = bars.map((b) => b.c);
-        const vols = bars.map((b) => b.v);
-        bars.forEach((b, i) => {
-          b.ma20 = smaAt(closes, i, 20);
-          b.ma50 = smaAt(closes, i, 50);
-          b.ma150 = smaAt(closes, i, 150);
-          b.ma200 = smaAt(closes, i, 200);
-        });
+
         const n = bars.length;
         const last = bars[n - 1];
-        const prev = bars[n - 2] || last;
-        const dayChg = ((last.c / prev.c) - 1) * 100;
+        const prev = bars[Math.max(0, n - 2)];
+        const dayChg = tvQuote && tvQuote.change != null ? +Number(tvQuote.change).toFixed(2) : (prev.c > 0 ? +(((last.c / prev.c) - 1) * 100).toFixed(2) : 0);
+
         const slice252 = bars.slice(Math.max(0, n - 252));
-        const high52 = Math.max(...slice252.map((b) => b.h));
-        const low52 = Math.min(...slice252.map((b) => b.l));
-        const ma20 = last.ma20 || last.c;
-        const ma50 = last.ma50 || last.c;
-        const ma150 = last.ma150 || ma50;
-        const ma200 = last.ma200 || ma150;
-        const ma200Prev = (bars[Math.max(0, n - 22)] && bars[Math.max(0, n - 22)].ma200) || ma200;
-        const rising150 = ma150 >= ((bars[Math.max(0, n - 22)] && bars[Math.max(0, n - 22)].ma150) || ma150);
-        const rising200 = ma200 > ma200Prev;
+        const high52 = tvQuote && tvQuote.high52w != null ? +Number(tvQuote.high52w).toFixed(2) : Math.max(...slice252.map((b) => b.h));
+        const low52 = tvQuote && tvQuote.low52w != null ? +Number(tvQuote.low52w).toFixed(2) : Math.min(...slice252.map((b) => b.l));
+        const ma20 = +(tvQuote && tvQuote.sma20 != null ? Number(tvQuote.sma20) : (last.ma20 || currPrice)).toFixed(2);
+        const ma50 = +(tvQuote && tvQuote.sma50 != null ? Number(tvQuote.sma50) : (last.ma50 || currPrice)).toFixed(2);
+        const ma150 = +(last.ma150 || (tvQuote && tvQuote.sma100 != null ? Number(tvQuote.sma100) : ma50)).toFixed(2);
+        const ma200 = +(tvQuote && tvQuote.sma200 != null ? Number(tvQuote.sma200) : (last.ma200 || ma150)).toFixed(2);
+        const ma200Prev = (hasBars && bars[Math.max(0, n - 22)] && bars[Math.max(0, n - 22)].ma200) || ma200 * 0.995;
+        const rising150 = hasBars ? ma150 >= ((bars[Math.max(0, n - 22)] && bars[Math.max(0, n - 22)].ma150) || ma150) : (currPrice >= ma150 && ma50 >= ma150);
+        const rising200 = hasBars ? ma200 > ma200Prev : ma150 >= ma200;
 
-        let stageNum = 1;
-        let stageLabel = 'Stage 1 築底整理期';
-        if (last.c > ma150 && rising150) {
-          stageNum = 2;
-          stageLabel = 'Stage 2 上升推進期 (主升段)';
-        } else if (last.c < ma150 && !rising150) {
-          stageNum = 4;
-          stageLabel = 'Stage 4 下跌衰退期 (避開)';
-        } else {
-          stageNum = 3;
-          stageLabel = 'Stage 3 頂部派發期 (警戒)';
-        }
+        let stageNum = 1, stageLabel = 'Stage 1 築底整理期';
+        if (currPrice > ma150 && rising150) { stageNum = 2; stageLabel = 'Stage 2 上升推進期 (主升段)'; }
+        else if (currPrice < ma150 && !rising150) { stageNum = 4; stageLabel = 'Stage 4 下跌衰退期 (避開)'; }
+        else { stageNum = 3; stageLabel = 'Stage 3 頂部派發期 (警戒)'; }
 
-        const pctAboveLow = ((last.c / low52) - 1) * 100;
-        const pctFromHigh = ((last.c / high52) - 1) * 100;
-        const ret6m = n > 126 ? ((last.c / bars[n - 126].c) - 1) * 100 : pctAboveLow * 0.5;
+        const pctAboveLow = low52 > 0 ? ((currPrice / low52) - 1) * 100 : 0;
+        const pctFromHigh = high52 > 0 ? ((currPrice / high52) - 1) * 100 : 0;
+        const ret6m = tvQuote && tvQuote.perf6m != null ? Number(tvQuote.perf6m) : (n > 126 ? ((currPrice / bars[n - 126].c) - 1) * 100 : pctAboveLow * 0.5);
         const rsRating = Math.max(15, Math.min(99, Math.round(55 + ret6m * 0.65)));
 
         const minerviniChecks = [
-          { id: 1, rule: '股價 > 150MA 且 > 200MA', passed: last.c > ma150 && last.c > ma200, detail: `現價 ${fmtNum(last.c)} vs ${fmtNum(ma150)} / ${fmtNum(ma200)}` },
+          { id: 1, rule: '股價 > 150MA 且 > 200MA', passed: currPrice > ma150 && currPrice > ma200, detail: `現價 ${fmtNum(currPrice)} vs ${fmtNum(ma150)} / ${fmtNum(ma200)}` },
           { id: 2, rule: '150MA > 200MA', passed: ma150 > ma200, detail: `${fmtNum(ma150)} vs ${fmtNum(ma200)}` },
           { id: 3, rule: '200MA 持續上升至少 1 個月', passed: rising200, detail: `較月前 ${fmtNum(ma200Prev)}` },
           { id: 4, rule: '50MA > 150MA 且 > 200MA', passed: ma50 > ma150 && ma50 > ma200, detail: `50MA ${fmtNum(ma50)}` },
-          { id: 5, rule: '股價 > 50MA', passed: last.c > ma50, detail: `現價 ${fmtNum(last.c)} vs 50MA ${fmtNum(ma50)}` },
+          { id: 5, rule: '股價 > 50MA', passed: currPrice > ma50, detail: `現價 ${fmtNum(currPrice)} vs 50MA ${fmtNum(ma50)}` },
           { id: 6, rule: '股價高於 52 週低點至少 +30%', passed: pctAboveLow >= 30, detail: `+${fmtNum(pctAboveLow, 1)}%` },
           { id: 7, rule: '股價距離 52 週高點 25% 以內', passed: pctFromHigh >= -25, detail: `${fmtNum(pctFromHigh, 1)}%` },
           { id: 8, rule: 'IBD RS 相對強度 >= 70', passed: rsRating >= 70, detail: `RS ${rsRating}` }
         ];
         const minPass = minerviniChecks.filter((c) => c.passed).length;
 
-        const boxSlice = bars.slice(Math.max(0, n - 45));
-        const pivot = Math.max(...boxSlice.map((b) => b.h));
-        const baseLow = Math.min(...boxSlice.map((b) => b.l));
+        const boxSlice = hasBars ? bars.slice(Math.max(0, n - 45)) : [{ h: high52, l: Math.min(ma50, low52 * 1.1) }];
+        const pivot = +Math.max(...boxSlice.map((b) => b.h)).toFixed(2);
+        const baseLow = +Math.min(...boxSlice.map((b) => b.l)).toFixed(2);
         const structStop = weinsteinStopOffset(baseLow);
         const oneilStop = +(pivot * 0.92).toFixed(2);
         const recStop = Math.max(structStop, oneilStop);
-        const riskPct = ((pivot - recStop) / pivot) * 100;
+        const riskPct = pivot > 0 ? ((pivot - recStop) / pivot) * 100 : 8;
         const swingTarget = +(2 * pivot - baseLow).toFixed(2);
-        const rewardPct = ((swingTarget - pivot) / pivot) * 100;
+        const rewardPct = pivot > 0 ? ((swingTarget - pivot) / pivot) * 100 : 20;
         const rr = riskPct > 0 ? +(rewardPct / riskPct).toFixed(2) : 2.5;
-        const vsPivot = ((last.c / pivot) - 1) * 100;
-        const vol50 = smaAt(vols, n - 1, Math.min(50, n)) || 1;
-        const volRatio = +(last.v / vol50).toFixed(2);
+        const vsPivot = pivot > 0 ? ((currPrice / pivot) - 1) * 100 : 0;
+        const avgVol = (tvQuote && tvQuote.avgVol60) || (hasBars ? smaAt(bars.map((b) => b.v), n - 1, Math.min(50, n)) : 1) || 1;
+        const volRatio = +(((tvQuote && tvQuote.volume) || last.v || 0) / avgVol).toFixed(2);
 
-        const score = Math.max(18, Math.min(96, Math.round(
+        const score = Math.max(15, Math.min(96, Math.round(
           (stageNum === 2 ? 32 : stageNum === 1 ? 18 : 6) +
           minPass * 4.5 +
           (rsRating >= 80 ? 18 : rsRating >= 70 ? 12 : 5) +
           (rr >= 2 ? 10 : 4)
         )));
 
-        const isHK = sym.endsWith('.HK');
-        const isTW = sym.endsWith('.TW') || sym.endsWith('.TWO');
-        const ext200 = ((last.c / ma200) - 1) * 100;
-        const bubblePts = ext200 > 80 ? 16 : ext200 > 50 ? 11 : ext200 > 25 ? 7 : 4;
+        const ext200 = ma200 > 0 ? ((currPrice / ma200) - 1) * 100 : 0;
+        const peVal = tvQuote && tvQuote.pe != null ? +Number(tvQuote.pe).toFixed(1) : null;
+        const roeVal = tvQuote && tvQuote.roe != null ? +Number(tvQuote.roe).toFixed(1) : null;
+        const deVal = tvQuote && tvQuote.de != null ? +Number(tvQuote.de).toFixed(2) : null;
+        const bubblePts = Math.min(38,
+          (ext200 > 80 ? 4 : ext200 > 50 ? 2 : 0) +
+          (pctAboveLow > 200 ? 4 : pctAboveLow > 100 ? 2 : 0) +
+          (peVal != null && peVal >= 60 ? 3 : peVal != null && peVal >= 40 ? 1 : 0)
+        );
 
-        return {
-          updated_at: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' (即時連線)',
+        const stObj = {
+          updated_at: `${new Date().toISOString().slice(0, 10)} ${fmtTimeHMS(new Date())} (即時連線)`,
           symbol: sym,
-          name: meta.longName || meta.shortName || sym,
-          sector: isHK ? '港股即時連線' : isTW ? '台股即時連線' : '全球股市即時連線',
-          industry: meta.exchangeName || 'Live Chart',
-          currency: meta.currency || (isHK ? 'HKD' : isTW ? 'TWD' : 'USD'),
+          name: (tvQuote && tvQuote.description) || sym,
+          sector: isHK ? '港股即時連線' : isTW ? '台股即時連線' : '美股即時連線',
+          industry: (tvQuote && tvQuote.exchangeTicker) || 'Direct Live',
+          currency: curCode,
           market_context: {
             market: isHK ? 'HK' : isTW ? 'TW' : 'US',
             market_zh: isHK ? '香港股市' : isTW ? '台灣股市' : '美國股市',
             benchmark: isHK ? '^HSI' : isTW ? '^TWII' : '^GSPC'
           },
           price: {
-            current: last.c,
-            day_change_pct: +dayChg.toFixed(2),
-            high_52w: +high52.toFixed(2),
-            low_52w: +low52.toFixed(2),
+            current: currPrice,
+            day_change_pct: dayChg,
+            high_52w: high52,
+            low_52w: low52,
             pct_above_52w_low: +pctAboveLow.toFixed(1),
             pct_from_52w_high: +pctFromHigh.toFixed(1),
-            market_cap_b: null,
-            trailing_pe: null
+            trailing_pe: peVal
           },
           course_score: score,
           archetype: stageNum === 2 && minPass >= 7 ? 'Stage 2 強勢領頭股' : stageNum === 4 ? 'Stage 4 弱勢避開' : '型態觀察股',
@@ -953,10 +1551,10 @@
             stage_label: stageLabel,
             base_count: 1,
             late_stage_base_warning: false,
-            sma20: +ma20.toFixed(2),
-            sma50: +ma50.toFixed(2),
-            sma150: +ma150.toFixed(2),
-            sma200: +ma200.toFixed(2),
+            sma20: ma20,
+            sma50: ma50,
+            sma150: ma150,
+            sma200: ma200,
             ibd_rs_rating: rsRating,
             mansfield_rs: +((rsRating - 50) / 10).toFixed(2),
             overhead_supply_grade: pctFromHigh >= -15 ? 'A' : pctFromHigh >= -30 ? 'B' : 'C',
@@ -966,18 +1564,19 @@
           fundamentals: {
             latest_q_eps_yoy_pct: null,
             latest_q_rev_yoy_pct: null,
-            roe_pct: null,
-            smr_grade: 'Live K線模式'
+            roe_pct: roeVal,
+            debt_to_equity: deVal,
+            smr_grade: 'Live 直連模式'
           },
-          credit_solvency: { status: '即時價格模式（可於計算機補充財報）' },
+          credit_solvency: { status: deVal != null ? `D/E ${deVal}x` : '即時價格模式（可於計算機補充財報）' },
           patterns_and_trade_plan: {
             primary_pattern: pctFromHigh >= -18 && stageNum === 2 ? 'Darvas Box / VCP 緊縮突破區' : '箱型整理區間',
             vcp_detected: stageNum === 2 && pctFromHigh >= -20,
-            vcp_footprint: `近9週箱幅 ${fmtNum(((pivot - baseLow) / pivot) * 100, 1)}% | 量比 ${volRatio}x`,
-            darvas_box: { ceiling: +pivot.toFixed(2), floor: +baseLow.toFixed(2), buy_stop: +(pivot * 1.002).toFixed(2), trailing_stop: structStop, box_height_pct: +(((pivot - baseLow) / pivot) * 100).toFixed(1) },
+            vcp_footprint: `近9週箱幅 ${fmtNum(pivot > 0 ? ((pivot - baseLow) / pivot) * 100 : 0, 1)}% | 量比 ${volRatio}x`,
+            darvas_box: { ceiling: pivot, floor: baseLow, buy_stop: +(pivot * 1.002).toFixed(2), trailing_stop: structStop, box_height_pct: +(pivot > 0 ? ((pivot - baseLow) / pivot) * 100 : 0).toFixed(1) },
             vol_ratio_50d: volRatio,
             trade_plan: {
-              pivot_buy_point: +pivot.toFixed(2),
+              pivot_buy_point: pivot,
               max_buy_price_5pct: +(pivot * 1.05).toFixed(2),
               current_vs_pivot_pct: +vsPivot.toFixed(2),
               buy_zone_status: vsPivot >= 0 && vsPivot <= 5 ? 'IN_BUY_ZONE (突破 +5% 買進區內)' : vsPivot > -4 && vsPivot < 0 ? 'APPROACHING_PIVOT (逼近突破樞紐)' : 'WAITING_SETUP (等待帶量突破)',
@@ -985,8 +1584,8 @@
               oneil_max_8pct_stop: oneilStop,
               recommended_stop: recStop,
               recommended_risk_pct: +riskPct.toFixed(2),
-              swing_rule_peak_A: +pivot.toFixed(2),
-              swing_rule_low_B: +baseLow.toFixed(2),
+              swing_rule_peak_A: pivot,
+              swing_rule_low_B: baseLow,
               swing_rule_target: swingTarget,
               reward_pct: +rewardPct.toFixed(1),
               reward_to_risk: rr,
@@ -1002,6 +1601,7 @@
             level: bubblePts >= 20 ? 'warn' : 'safe',
             lifecycle_stage: stageLabel,
             metrics: [
+              { num: 1, dimension: '估值擴張', name: 'Trailing P/E 本益比', value: peVal != null ? `${peVal}x` : 'N/A', points: peVal != null && peVal >= 60 ? 2 : peVal != null && peVal >= 40 ? 1 : 0, rule: '>=40x (1分) / >=60x (2分)' },
               { num: 6, dimension: '技術乖離', name: '股價 vs 200MA 乖離率', value: fmtPct(ext200, 1), points: ext200 >= 80 ? 2 : ext200 >= 50 ? 1 : 0, rule: '>=+50% (1分) / >=+80% (2分)' },
               { num: 7, dimension: '技術乖離', name: '距 52 週低點漲幅倍數', value: fmtPct(pctAboveLow, 1), points: pctAboveLow >= 200 ? 2 : pctAboveLow >= 100 ? 1 : 0, rule: '>=+100% (1分) / >=+200% (2分)' }
             ]
@@ -1009,18 +1609,19 @@
           canslim_checklist: [
             { code: 'M', title: '大盤方向 (Market)', passed: true, value: state.macro && state.macro.us_liquidity && state.macro.us_liquidity.verdict ? (state.macro.us_liquidity.verdict.band || String(state.macro.us_liquidity.verdict)) : '依總經頁', rule: '順應大盤與流動性方向' },
             { code: 'N', title: '創新高與型態突破 (New Highs)', passed: pctFromHigh >= -15, value: `距52W高 ${fmtNum(pctFromHigh, 1)}%`, rule: '距 52 週高點 15% 內突破箱頂' },
-            { code: 'S', title: '籌碼供需與量能 (Supply/Demand)', passed: volRatio >= 1.0, value: `50日量比 ${volRatio}x`, rule: '突破日量能 >= +50% 均量，整理期量縮' },
+            { code: 'S', title: '籌碼供需與量能 (Supply/Demand)', passed: volRatio >= 1.0, value: `量比 ${volRatio}x`, rule: '突破日量能 >= +50% 均量，整理期量縮' },
             { code: 'L', title: '領頭羊相對強度 (Leader RS)', passed: rsRating >= 80, value: `RS ${rsRating}`, rule: 'IBD RS >= 80（首選 >= 90）' }
           ],
           chart_daily_180: bars.slice(-90)
         };
+        if (tvQuote) applyLiveQuoteToStock(stObj, tvQuote, null);
+        return stObj;
       }
 
       async function handleSearch(rawQuery) {
         const sym = normalizeQuery(rawQuery);
         if (!sym) return;
 
-        // Match by symbol or name substring in loaded list first (unless force API)
         let matched = state.stockMap[sym];
         if (!matched) {
           const qLower = rawQuery.trim().toLowerCase();
@@ -1032,6 +1633,7 @@
         if (matched) {
           switchTab('stock');
           selectStock(matched.symbol);
+          refreshAllLiveQuotes({ silent: true });
           showToast('已切換至 ' + matched.symbol);
           return;
         }
@@ -1043,12 +1645,19 @@
         try {
           let newStock = null;
           if (state.apiUrl) {
-            const res = await fetch(`${state.apiUrl}/api/stock/${encodeURIComponent(sym)}`);
-            if (res.ok) newStock = await res.json();
+            try {
+              const res = await fetch(`${state.apiUrl}/api/stock/${encodeURIComponent(sym)}`);
+              if (res.ok) newStock = await res.json();
+            } catch (_) {}
           }
           if (!newStock) {
-            const chart = await fetchYahooChartBrowser(sym);
-            if (chart) newStock = buildStockFromYahooChart(sym, chart);
+            const { bucket, tvName } = symbolToMarketBucket(sym);
+            const tvRows = await queryTradingViewScanner(bucket, [tvName]);
+            const tvQuote = tvRows.length ? parseTvRow(tvRows[0]) : null;
+            const bars = await fetchTencentBars(sym, tvQuote ? tvQuote.exchangeTicker : '');
+            if (tvQuote || bars.length >= 30) {
+              newStock = buildStockFromDirectCors(sym, tvQuote, bars);
+            }
           }
           if (newStock && newStock.symbol) {
             state.stockMap[newStock.symbol] = newStock;
@@ -1062,10 +1671,10 @@
             switchTab('calc');
             const customSym = document.getElementById('offSym');
             if (customSym) customSym.value = sym;
-            showToast('目前離線或受瀏覽器限制，已開啟離線任意股票診斷器（Android APK 支援免伺服器直連）');
+            showToast('找不到該股票即時報價，已開啟離線任意股票診斷器');
           }
         } catch (err) {
-          showToast('查詢失敗，請確認代號（如 0700.HK / 2330.TW / NVDA）');
+          showToast('查詢失敗，請確認代號（如 0700.HK / 2330.TW / NFLX）');
         } finally {
           btn.textContent = oldTxt;
           btn.disabled = false;
@@ -1094,6 +1703,12 @@
         const chgCls = (p.day_change_pct || 0) >= 0 ? 'bull' : 'bear';
         const scoreColor = st.course_score >= 75 ? 'var(--bull)' : st.course_score >= 55 ? 'var(--warn)' : 'var(--bear)';
         const vCls = mv.level === 'bullish' ? 'bull' : mv.level === 'bearish' ? 'bear' : 'warn';
+        const flashDir = state.lastFlashMap[st.symbol];
+        const flashCls = flashDir === 'up' ? 'flash-up' : flashDir === 'down' ? 'flash-down' : '';
+        const liveInfo = st._live || {};
+        const extHtml = (liveInfo.extPrice != null)
+          ? `<div class="ext-pill num">${esc(liveInfo.extLabel || '盤後')} ${esc(st.currency || '$')} ${fmtNum(liveInfo.extPrice)}${liveInfo.extChangePct != null ? ` <span style="color:${liveInfo.extChangePct >= 0 ? 'var(--bull)' : 'var(--bear)'};">(${fmtPct(liveInfo.extChangePct)})</span>` : ''}</div>`
+          : '';
 
         container.innerHTML = `
           <div class="card">
@@ -1107,10 +1722,12 @@
                   <span class="badge info">${esc((st.market_context && st.market_context.market_zh) || st.currency || '')}</span>
                 </div>
                 <div class="sub-label" style="margin-top:2px;">${esc(st.name)} ・ ${esc(st.sector || '')}</div>
-                <div class="price-big num">
+                <div class="price-big num ${flashCls}">
                   ${esc(st.currency || '$')} ${fmtNum(p.current)}
                   <span class="badge ${chgCls}" style="vertical-align:middle;margin-left:4px;">${fmtPct(p.day_change_pct)}</span>
                 </div>
+                ${extHtml}
+                ${liveInfo.syncedAt ? `<div class="sub-label num" style="margin-top:3px;">${esc(liveInfo.sessionText || '')} · 同步 ${esc(liveInfo.syncedAt)}</div>` : ''}
               </div>
               <div class="score-box">
                 <div class="sub-label">教材總分</div>
@@ -2105,6 +2722,28 @@
           renderActiveTab();
         });
 
+        document.getElementById('btnAutoRefresh').addEventListener('click', () => {
+          state.autoRefresh = !state.autoRefresh;
+          localStorage.setItem('b2b_auto_refresh', state.autoRefresh ? '1' : '0');
+          renderLiveBar();
+          if (state.autoRefresh) {
+            setupAutoRefreshTimer();
+            refreshAllLiveQuotes({ silent: false });
+          } else {
+            showToast('⏸ 已暫停 15 秒自動刷新');
+          }
+        });
+
+        document.getElementById('btnRefreshNow').addEventListener('click', () => {
+          refreshAllLiveQuotes({ silent: false });
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && state.autoRefresh) {
+            refreshAllLiveQuotes({ silent: true });
+          }
+        });
+
         document.querySelectorAll('.nav-item').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
         });
@@ -2127,6 +2766,7 @@
           modal.classList.remove('open');
         });
 
+        renderLiveBar();
         try {
           const res = await fetch('./data.json', { cache: 'no-cache' });
           const payload = await res.json();
@@ -2139,6 +2779,10 @@
           }
           renderQuickChips();
           renderActiveTab();
+          renderLiveBar();
+          setupAutoRefreshTimer();
+          // Immediately sync live intraday / extended-hours prices after cached snapshot renders
+          refreshAllLiveQuotes({ silent: true });
         } catch (err) {
           document.getElementById('stockContent').innerHTML =
             '<div class="card">無法讀取 data.json，請檢查網路或重新整理。</div>';

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'course_engine.dart';
@@ -85,7 +86,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _tabIndex = 0;
   final TextEditingController _searchCtrl = TextEditingController(text: 'PLTR');
 
@@ -93,6 +94,13 @@ class _HomeShellState extends State<HomeShell> {
   String? _stockError;
   StockDiagnosis? _stock;
   int? _hoverBarIndex;
+
+  bool _autoRefresh = true;
+  bool _silentRefreshing = false;
+  Timer? _liveTimer;
+  Timer? _flashTimer;
+  DateTime? _lastSyncTime;
+  int _flashDir = 0; // 1 = up, -1 = down, 0 = none
 
   int _narrativePts = 0;
   int _retailPts = 0;
@@ -158,7 +166,94 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadStock('PLTR');
+    _startOrStopTimer();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _liveTimer?.cancel();
+    _flashTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      _liveTimer?.cancel();
+      _liveTimer = null;
+    } else if (state == AppLifecycleState.resumed) {
+      _startOrStopTimer();
+      if (_autoRefresh) {
+        _refreshLiveSilent();
+      }
+    }
+  }
+
+  void _startOrStopTimer() {
+    _liveTimer?.cancel();
+    _liveTimer = null;
+    if (_autoRefresh) {
+      _liveTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+        _refreshLiveSilent();
+      });
+    }
+  }
+
+  void _toggleAutoRefresh() {
+    setState(() {
+      _autoRefresh = !_autoRefresh;
+    });
+    _startOrStopTimer();
+    if (_autoRefresh) {
+      _refreshLiveSilent();
+    }
+  }
+
+  String _fmtSyncClock(DateTime? dt) {
+    if (dt == null) return '--:--:--';
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    final ss = dt.second.toString().padLeft(2, '0');
+    return '$hh:$mm:$ss';
+  }
+
+  Future<void> _refreshLiveSilent() async {
+    if (_silentRefreshing || _loadingStock || _stock == null) return;
+    final sym = _stock!.symbol;
+    final oldPrice = _stock!.price;
+    setState(() => _silentRefreshing = true);
+    try {
+      final diag = await CourseEngine.analyzeStock(
+        sym,
+        narrativePts: _narrativePts,
+        retailPts: _retailPts,
+        customFundOverride: _fundOverrides[sym],
+      );
+      if (!mounted) return;
+      final dir = diag.price > oldPrice
+          ? 1
+          : (diag.price < oldPrice ? -1 : 0);
+      setState(() {
+        _stock = diag;
+        _lastSyncTime = DateTime.now();
+        _flashDir = dir;
+      });
+      if (dir != 0) {
+        _flashTimer?.cancel();
+        _flashTimer = Timer(const Duration(milliseconds: 1100), () {
+          if (mounted) setState(() => _flashDir = 0);
+        });
+      }
+      if (_tabIndex == 3 && !_loadingMacro) {
+        _loadMacro();
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _silentRefreshing = false);
+    }
   }
 
   Future<void> _loadStock(String query) async {
@@ -179,6 +274,7 @@ class _HomeShellState extends State<HomeShell> {
       if (!mounted) return;
       setState(() {
         _stock = diag;
+        _lastSyncTime = DateTime.now();
         _searchCtrl.text = diag.symbol;
         _pP1Ctrl.text = diag.pivot.toStringAsFixed(2);
         _pL1Ctrl.text = diag.recommendedStop.toStringAsFixed(2);
@@ -364,6 +460,97 @@ class _HomeShellState extends State<HomeShell> {
       body: SafeArea(
         child: Column(
           children: [
+            // Live Auto-Refresh Status Strip
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: widget.isDark
+                    ? const Color(0xFF131922)
+                    : const Color(0xFFEAF0F6),
+                border: Border(
+                  bottom: BorderSide(
+                    color: widget.isDark
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.blueGrey.withValues(alpha: 0.14),
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _silentRefreshing
+                          ? Colors.lightBlue
+                          : (_autoRefresh
+                              ? (widget.isDark ? Colors.tealAccent.shade400 : Colors.teal)
+                              : Colors.grey),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      _silentRefreshing
+                          ? '同步即時行情中... ${_fmtSyncClock(_lastSyncTime)}'
+                          : '${_stock?.marketStateLabel.isNotEmpty == true ? _stock!.marketStateLabel : "⚡ 實時直連"} · ${_fmtSyncClock(_lastSyncTime)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  InkWell(
+                    onTap: _toggleAutoRefresh,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        color: _autoRefresh
+                            ? Colors.teal.withValues(alpha: 0.18)
+                            : Colors.blueGrey.withValues(alpha: 0.16),
+                        border: Border.all(
+                          color: _autoRefresh
+                              ? Colors.teal.withValues(alpha: 0.55)
+                              : Colors.blueGrey.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Text(
+                        _autoRefresh ? '⚡ 15秒:開' : '⏸ 15秒:關',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: _autoRefresh
+                              ? (widget.isDark ? Colors.tealAccent.shade400 : Colors.teal.shade700)
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    onTap: _refreshLiveSilent,
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.blueGrey.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: const Icon(Icons.refresh_rounded, size: 14),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             if (_loadingStock || _loadingWatchlist || _loadingMacro)
               const LinearProgressIndicator(minHeight: 2.5),
             Expanded(
@@ -517,11 +704,23 @@ class _HomeShellState extends State<HomeShell> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('${d.currency} ${d.price}',
-                                style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                    fontFamily: 'monospace')),
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 350),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(6),
+                                color: _flashDir == 1
+                                    ? Colors.teal.withValues(alpha: 0.28)
+                                    : (_flashDir == -1
+                                        ? Colors.redAccent.withValues(alpha: 0.28)
+                                        : Colors.transparent),
+                              ),
+                              child: Text('${d.currency} ${d.price}',
+                                  style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'monospace')),
+                            ),
                             Text(
                               '${d.dayChangePct >= 0 ? "+" : ""}${d.dayChangePct.toStringAsFixed(2)}%',
                               style: TextStyle(
@@ -531,6 +730,26 @@ class _HomeShellState extends State<HomeShell> {
                                 color: d.dayChangePct >= 0 ? Colors.teal : Colors.redAccent,
                               ),
                             ),
+                            if (d.extPrice != null) ...[
+                              const SizedBox(height: 3),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  color: Colors.blueGrey.withValues(alpha: 0.16),
+                                ),
+                                child: Text(
+                                  '${d.extLabel ?? "盤後"} ${d.extPrice!.toStringAsFixed(2)}'
+                                  '${d.extChangePct != null ? " (${d.extChangePct! >= 0 ? "+" : ""}${d.extChangePct!.toStringAsFixed(2)}%)" : ""}',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'monospace',
+                                    color: (d.extChangePct ?? 0) >= 0 ? Colors.teal : Colors.redAccent,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ],

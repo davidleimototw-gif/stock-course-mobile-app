@@ -40,16 +40,19 @@ jobs:
           flutter build apk --release --split-per-abi
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk /tmp/stock-course-app-arm64.apk
 
-      - name: Publish GitHub Release v1.0.0
+      - name: Publish GitHub Release v1.1.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "股票教材實戰 App v1.0.0 (Android 原生安裝檔)"
+          tag_name: v1.1.0
+          name: "股票教材實戰 App v1.1.0 (盤中 15 秒實時自動刷新版)"
           body: |
-            ### 🤖 Android 原生手機 App（免伺服器 4G/5G 直連版）
-            - **推薦通用版（支援所有 Android 手機）**：下載下方 `stock-course-app.apk`
-            - **輕量極速版（現代 64-bit Android 手機專用，體積更小）**：下載下方 `stock-course-app-arm64.apk`
-            - **功能涵蓋教材全部 5 個單元**：美港陸流動性計分卡、美債殖利率與四大緊急降息儀表、11 大板塊輪動、19 項個股泡沫排雷、CAN SLIM & VCP 任意全球股票 K 線診斷與部位計算機。
+            ### ⚡ v1.1.0 新功能（方案 A：免 API Key 盤中實時自動刷新）
+            - **盤中 15 秒自動刷新**：開市自動更新最新成交價、當日漲跌幅、K 線與均線，切至背景自動暫停省電，回到前景立即同步。
+            - **盤前 / 盤後延伸交易價**：美股自動顯示盤前／盤後即時價與漲跌幅。
+            - **即時狀態列與價格跳動閃爍**：清楚顯示開市／盤前／盤後／休市狀態與同步時間（`HH:mm:ss`），支援一鍵暫停／立即刷新。
+            ### 🤖 Android 原生安裝檔下載
+            - **輕量極速版（推薦 64-bit Android 手機）**：`stock-course-app-arm64.apk`
+            - **全架構通用版（相容所有新舊款 Android 手機）**：`stock-course-app.apk`
           files: |
             /tmp/stock-course-app.apk
             /tmp/stock-course-app-arm64.apk

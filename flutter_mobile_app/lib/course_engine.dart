@@ -91,6 +91,11 @@ class StockDiagnosis {
   final double? roePct;
   final double? debtToEq;
   final double? peRatio;
+  final String marketStateLabel;
+  final String quoteTimeStr;
+  final double? extPrice;
+  final double? extChangePct;
+  final String? extLabel;
 
   StockDiagnosis({
     required this.symbol,
@@ -143,6 +148,11 @@ class StockDiagnosis {
     this.roePct,
     this.debtToEq,
     this.peRatio,
+    this.marketStateLabel = '',
+    this.quoteTimeStr = '',
+    this.extPrice,
+    this.extChangePct,
+    this.extLabel,
   });
 }
 
@@ -336,9 +346,18 @@ class CourseEngine {
     final uri = Uri.https(
       'query1.finance.yahoo.com',
       '/v8/finance/chart/$symbol',
-      {'range': range, 'interval': interval, 'includePrePost': 'false'},
+      {
+        'range': range,
+        'interval': interval,
+        'includePrePost': 'false',
+        '_t': DateTime.now().millisecondsSinceEpoch.toString(),
+      },
     );
-    final res = await http.get(uri, headers: _headers).timeout(const Duration(seconds: 10));
+    final reqHeaders = {
+      ..._headers,
+      'Cache-Control': 'no-cache',
+    };
+    final res = await http.get(uri, headers: reqHeaders).timeout(const Duration(seconds: 10));
     if (res.statusCode != 200) {
       throw Exception('無法載入 $symbol 行情 (HTTP ${res.statusCode})');
     }
@@ -380,6 +399,62 @@ class CourseEngine {
     return {'meta': meta, 'bars': bars};
   }
 
+  static Future<Map<String, dynamic>> _fetchYahooIntradayQuote(String symbol) async {
+    try {
+      final uri = Uri.https(
+        'query1.finance.yahoo.com',
+        '/v8/finance/chart/$symbol',
+        {
+          'range': '1d',
+          'interval': '1m',
+          'includePrePost': 'true',
+          '_t': DateTime.now().millisecondsSinceEpoch.toString(),
+        },
+      );
+      final reqHeaders = {
+        ..._headers,
+        'Cache-Control': 'no-cache',
+      };
+      final res = await http.get(uri, headers: reqHeaders).timeout(const Duration(seconds: 7));
+      if (res.statusCode != 200) return {};
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final results = (decoded['chart']?['result'] as List<dynamic>?);
+      if (results == null || results.isEmpty) return {};
+      final r0 = results.first as Map<String, dynamic>;
+      final meta = (r0['meta'] as Map<String, dynamic>? ?? {});
+      final ts = (r0['timestamp'] as List<dynamic>? ?? []);
+      final qList = (r0['indicators']?['quote'] as List<dynamic>? ?? []);
+      final q0 = qList.isNotEmpty ? (qList.first as Map<String, dynamic>) : <String, dynamic>{};
+      final closes = (q0['close'] as List<dynamic>? ?? []);
+
+      double? last1mClose;
+      int? last1mTs;
+      for (var i = closes.length - 1; i >= 0; i--) {
+        if (closes[i] != null) {
+          last1mClose = (closes[i] as num).toDouble();
+          if (i < ts.length && ts[i] != null) {
+            last1mTs = (ts[i] as num).toInt();
+          }
+          break;
+        }
+      }
+      return {
+        'meta': meta,
+        'last1mClose': last1mClose,
+        'last1mTs': last1mTs,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static String _formatClock(DateTime dt) {
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    final ss = dt.second.toString().padLeft(2, '0');
+    return '$hh:$mm:$ss';
+  }
+
   static double _smaAt(List<DailyBar> bars, int endIdx, int window) {
     final start = math.max(0, endIdx - window + 1);
     var sum = 0.0;
@@ -416,14 +491,17 @@ class CourseEngine {
       _fetchYahooChart(symbol, '10y', '1wk'),
       _fetchYahooChart(benchSym, '2y', '1d'),
       _fetchYahooChart(benchSym, '5y', '1wk'),
+      _fetchYahooIntradayQuote(symbol),
     ]);
 
     final dailyMap = results[0];
     final weeklyMap = results[1];
     final benchDaily = results[2]['bars'] as List<DailyBar>;
     final benchWeekly = results[3]['bars'] as List<DailyBar>;
+    final intraday = results[4];
 
     final meta = dailyMap['meta'] as Map<String, dynamic>;
+    final intraMeta = (intraday['meta'] as Map<String, dynamic>? ?? meta);
     final daily = dailyMap['bars'] as List<DailyBar>;
     final weekly = (weeklyMap['bars'] as List<DailyBar>).isNotEmpty
         ? (weeklyMap['bars'] as List<DailyBar>)
@@ -433,6 +511,23 @@ class CourseEngine {
       throw Exception('$symbol 歷史交易日不足，無法套用教材模型');
     }
 
+    // Patch latest daily bar with live intraday quote before computing MAs & patterns
+    final regPrice = (intraMeta['regularMarketPrice'] as num?)?.toDouble() ??
+        (meta['regularMarketPrice'] as num?)?.toDouble() ??
+        daily.last.close;
+    final intraHigh = (intraMeta['regularMarketDayHigh'] as num?)?.toDouble();
+    final intraLow = (intraMeta['regularMarketDayLow'] as num?)?.toDouble();
+    final intraVol = (intraMeta['regularMarketVolume'] as num?)?.toDouble();
+    final lastBar = daily.last;
+    daily[daily.length - 1] = DailyBar(
+      date: lastBar.date,
+      open: lastBar.open,
+      high: intraHigh != null ? math.max(lastBar.high, intraHigh) : math.max(lastBar.high, regPrice),
+      low: intraLow != null && intraLow > 0 ? math.min(lastBar.low, intraLow) : math.min(lastBar.low, regPrice),
+      close: regPrice,
+      volume: intraVol != null && intraVol > 0 ? math.max(lastBar.volume, intraVol) : lastBar.volume,
+    );
+
     for (var i = 0; i < daily.length; i++) {
       if (i >= 19) daily[i].ma20 = _smaAt(daily, i, 20);
       if (i >= 49) daily[i].ma50 = _smaAt(daily, i, 50);
@@ -440,12 +535,51 @@ class CourseEngine {
       if (i >= 199) daily[i].ma200 = _smaAt(daily, i, 200);
     }
 
-    final last = daily.last;
     final prev = daily[daily.length - 2];
-    final curr = last.close;
-    final dayChg = prev.close > 0 ? ((curr / prev.close) - 1.0) * 100.0 : 0.0;
+    final prevClose = (intraMeta['chartPreviousClose'] as num?)?.toDouble() ??
+        (intraMeta['previousClose'] as num?)?.toDouble() ??
+        prev.close;
+    final curr = regPrice;
+    final dayChg = prevClose > 0 ? ((curr / prevClose) - 1.0) * 100.0 : 0.0;
     final currency = (meta['currency'] ?? (symbol.endsWith('.HK') ? 'HKD' : 'USD')).toString();
     final name = (meta['longName'] ?? meta['shortName'] ?? symbol).toString();
+
+    // Determine market session status & US extended-hours price
+    final regTime = (intraMeta['regularMarketTime'] as num?)?.toInt() ??
+        (meta['regularMarketTime'] as num?)?.toInt();
+    final last1mTs = intraday['last1mTs'] as int?;
+    final last1mClose = intraday['last1mClose'] as double?;
+    final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final isHK = symbol.endsWith('.HK');
+    final isTW = symbol.endsWith('.TW') || symbol.endsWith('.TWO');
+    final isUS = !isHK && !isTW && !symbol.endsWith('.SS') && !symbol.endsWith('.SZ');
+
+    double? extPrice;
+    double? extChangePct;
+    String? extLabel;
+    String marketStateLabel;
+    if (isUS && last1mClose != null && last1mTs != null && regTime != null && last1mTs > regTime + 60) {
+      extPrice = double.parse(last1mClose.toStringAsFixed(2));
+      extChangePct = curr > 0 ? double.parse((((last1mClose / curr) - 1.0) * 100.0).toStringAsFixed(2)) : 0.0;
+      extLabel = '🌙 美股盤後';
+      marketStateLabel = '🌙 美股盤後實時';
+    } else if (isUS && last1mClose != null && last1mTs != null && regTime != null && last1mTs < regTime - 60 && (nowSec - last1mTs) < 1800) {
+      extPrice = double.parse(last1mClose.toStringAsFixed(2));
+      extChangePct = prevClose > 0 ? double.parse((((last1mClose / prevClose) - 1.0) * 100.0).toStringAsFixed(2)) : 0.0;
+      extLabel = '🌅 美股盤前';
+      marketStateLabel = '🌅 美股盤前實時';
+    } else if (regTime != null && (nowSec - regTime).abs() < 1800) {
+      if (isHK) {
+        marketStateLabel = '🟡 港股盤中 (15m延遲)';
+      } else if (isTW) {
+        marketStateLabel = '🟡 台股盤中 (15m延遲)';
+      } else {
+        marketStateLabel = '🟢 美股盤中實時';
+      }
+    } else {
+      marketStateLabel = '🕒 已收市 (最新收市價)';
+    }
+    final quoteTimeStr = _formatClock(DateTime.now());
 
     final sma20 = _smaAt(daily, daily.length - 1, 20);
     final sma50 = _smaAt(daily, daily.length - 1, 50);
@@ -990,6 +1124,11 @@ class CourseEngine {
       roePct: roe,
       debtToEq: de,
       peRatio: pe,
+      marketStateLabel: marketStateLabel,
+      quoteTimeStr: quoteTimeStr,
+      extPrice: extPrice,
+      extChangePct: extChangePct,
+      extLabel: extLabel,
     );
   }
 

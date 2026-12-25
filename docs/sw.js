@@ -1,4 +1,4 @@
-const CACHE_NAME = 'b2b-stock-app-v2';
+const CACHE_NAME = 'b2b-stock-app-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './data.json', './icon-180.png', './icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -13,7 +13,8 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {
